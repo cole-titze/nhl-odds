@@ -35,12 +35,12 @@ const PAGE_TYPES = [
 ];
 const NOINDEX = ['/admin', '/search'];
 const SITE_URL = 'https://nhl.half-built.com';
-// Escaped for use in a RegExp
-const SITE_URL_PATTERN = SITE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const pageUrl = (path) => SITE_URL + path;
 // Player and game pages have names after the id (/player/8479318/auston-matthews)
 const isEntityUrl = (id, kind) =>
-  typeof id === 'string' && new RegExp(`^${SITE_URL_PATTERN}/${kind}/\\d+(/[a-z0-9-]+)?$`).test(id);
+  typeof id === 'string' &&
+  id.startsWith(`${SITE_URL}/${kind}/`) &&
+  /^\d+(\/[a-z0-9-]+)?$/.test(id.slice(`${SITE_URL}/${kind}/`.length));
 
 // The entity links (#169): each page's main entity has its URL as @id and
 // links to the others by theirs
