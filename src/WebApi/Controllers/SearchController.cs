@@ -51,7 +51,7 @@ public class SearchController(IServiceProvider services, ILogger<SearchControlle
         catch (Exception e) when (e is ElasticsearchException or HttpRequestException
             || e is TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning(e, "Search failed for {Query}", query);
+            logger.LogWarning(e, "Search failed for {Query}", LogText.Clean(query));
             requests.WithLabels("error").Inc();
             return Results.Json(new { message = "Search isn't available right now." }, statusCode: StatusCodes.Status503ServiceUnavailable);
         }

@@ -97,12 +97,12 @@ public class JobService : IJobService
             }
 
             db.SaveChanges();
-            _logger.LogInformation("Job {JobName} requested", jobName);
+            _logger.LogInformation("Job {JobName} requested", LogText.Clean(jobName));
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to request job {JobName}", jobName);
+            _logger.LogError(ex, "Failed to request job {JobName}", LogText.Clean(jobName));
             return false;
         }
     }
