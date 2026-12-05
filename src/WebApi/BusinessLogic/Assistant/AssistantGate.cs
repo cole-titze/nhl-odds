@@ -79,7 +79,7 @@ public static class AssistantGate
 
         Decisions.WithLabels(result.ToString().ToLowerInvariant()).Inc();
         logger.LogInformation("Assistant gate {Result}: {Question}", result,
-            question.Length <= 200 ? question : question[..200] + "…");
+            LogText.Clean(question.Length <= 200 ? question : question[..200] + "…"));
         return result;
     }
 
