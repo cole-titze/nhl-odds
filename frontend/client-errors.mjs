@@ -18,6 +18,10 @@ const MAPS_DIR = 'build/sourcemaps/assets';
 const MAX_MAPS = 20;
 // Stack traces rarely have more frames worth reading; the rest are left as they are
 const MAX_FRAMES = 20;
+// A real stack spans a few chunks (vendor, the page, a shared one). A made-up one could name a
+// different chunk in every frame and force a parse per frame, so frames in other files are left
+// as they are
+const MAX_FILES = 4;
 // Chrome: "at fn (https://host/assets/x.js:1:2)"; Firefox and Safari: "fn@https://host/assets/x.js:1:2"
 const FRAME = /(?:https?:\/\/[^\s/()]+)?\/assets\/([\w.-]+\.js):(\d+):(\d+)/g;
 
@@ -57,8 +61,13 @@ const tidy = (source) =>
 export async function mapStack(stack) {
   const frames = [...stack.matchAll(FRAME)].slice(0, MAX_FRAMES);
   if (frames.length === 0) return stack;
+  const files = new Set();
   const mapped = await Promise.all(
     frames.map(async ([text, file, line, column]) => {
+      if (!files.has(file)) {
+        if (files.size >= MAX_FILES) return text;
+        files.add(file);
+      }
       const map = await loadMap(file);
       // findEntry takes 0-based lines and columns; stack traces are 1-based
       const entry = map?.findEntry(Number(line) - 1, Number(column) - 1);
