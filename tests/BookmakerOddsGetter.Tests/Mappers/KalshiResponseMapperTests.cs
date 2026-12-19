@@ -209,6 +209,69 @@ public class KalshiResponseMapperTests
 
     #endregion
 
+    #region Consecutive-day games
+
+    private static readonly DateTime FirstGameStart = new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc);  // 12-19 18:00 CT
+    private static readonly DateTime SecondGameStart = new DateTime(2026, 12, 20, 22, 0, 0, DateTimeKind.Utc); // 12-20 16:00 CT
+
+    private static List<OddsApiResponseMapper.GameInfo> CreateConsecutiveDayGames() =>
+        new()
+        {
+            new OddsApiResponseMapper.GameInfo
+            {
+                GameId = 2026020574, HomeTeamName = "Winnipeg Jets", AwayTeamName = "Dallas Stars", GameDateUTC = FirstGameStart,
+            },
+            new OddsApiResponseMapper.GameInfo
+            {
+                GameId = 2026020580, HomeTeamName = "Winnipeg Jets", AwayTeamName = "Dallas Stars", GameDateUTC = SecondGameStart,
+            },
+        };
+
+    private static KalshiMarket WithExpiration(KalshiMarket market, DateTime expirationUtc)
+    {
+        market.ExpectedExpirationTime = expirationUtc;
+        return market;
+    }
+
+    [TestMethod]
+    public void Map_Moneyline_SameTeamsOnConsecutiveDays_ShouldMatchEachEventToItsOwnGame()
+    {
+        // Kalshi sets the expected expiration to start + 3h
+        var markets = new List<KalshiMarket>
+        {
+            WithExpiration(CreateMarket("KXNHLGAME-26DEC20DALWPG", "KXNHLGAME-26DEC20DALWPG-WPG", "Winnipeg", "0.55", "0.57"), SecondGameStart.AddHours(3)),
+            WithExpiration(CreateMarket("KXNHLGAME-26DEC20DALWPG", "KXNHLGAME-26DEC20DALWPG-DAL", "Dallas", "0.43", "0.45"), SecondGameStart.AddHours(3)),
+            WithExpiration(CreateMarket("KXNHLGAME-26DEC19DALWPG", "KXNHLGAME-26DEC19DALWPG-WPG", "Winnipeg", "0.60", "0.62"), FirstGameStart.AddHours(3)),
+            WithExpiration(CreateMarket("KXNHLGAME-26DEC19DALWPG", "KXNHLGAME-26DEC19DALWPG-DAL", "Dallas", "0.38", "0.40"), FirstGameStart.AddHours(3)),
+        };
+
+        var result = KalshiResponseMapper.Map(markets, new List<KalshiMarket>(), new List<KalshiMarket>(), CreateConsecutiveDayGames());
+
+        result.H2H.Should().HaveCount(2);
+        result.H2H.Single(h => h.GameId == 2026020574).HomeOdds.Should().BeApproximately(0.62, 0.01);
+        result.H2H.Single(h => h.GameId == 2026020580).HomeOdds.Should().BeApproximately(0.57, 0.01);
+    }
+
+    [TestMethod]
+    public void MatchGameId_SameTeamsOnConsecutiveDays_ShouldPickTheGameClosestToExpiration()
+    {
+        var games = CreateConsecutiveDayGames();
+        var pair = new List<KalshiMarket>
+        {
+            CreateMarket("E", "E-WPG", "Winnipeg", "0.5", "0.5"),
+            CreateMarket("E", "E-DAL", "Dallas", "0.5", "0.5"),
+        };
+        var firstExpiration = FirstGameStart.AddHours(3);
+        var secondExpiration = SecondGameStart.AddHours(3);
+
+        KalshiResponseMapper.MatchGameId(pair, games, KalshiResponseMapper.ToCentralDate(firstExpiration), firstExpiration)
+            .Should().Be(2026020574);
+        KalshiResponseMapper.MatchGameId(pair, games, KalshiResponseMapper.ToCentralDate(secondExpiration), secondExpiration)
+            .Should().Be(2026020580);
+    }
+
+    #endregion
+
     #region Helpers
 
     private static KalshiMarket CreateMarket(string eventTicker, string ticker, string yesSubTitle,

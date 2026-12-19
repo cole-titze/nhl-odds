@@ -118,7 +118,7 @@ public static class KalshiResponseMapper
             }
             var centralDate = ToCentralDate(expiration.Value.ToUniversalTime());
 
-            var gameId = MatchGameId(marketList, games, centralDate);
+            var gameId = MatchGameId(marketList, games, centralDate, expiration.Value.ToUniversalTime());
             if (gameId == null)
             {
                 if (diagnostics != null)
@@ -189,7 +189,7 @@ public static class KalshiResponseMapper
             // Spread subtitles are "TeamName wins by over 1.5 goals" — extract just the team name
             var teamNames = marketList.Select(m => ExtractSpreadTeamName(m.YesSubTitle)).ToList();
 
-            var gameId = MatchGameIdFromNames(teamNames, games, centralDate);
+            var gameId = MatchGameIdFromNames(teamNames, games, centralDate, expiration.Value.ToUniversalTime());
             if (gameId == null) continue;
 
             var game = games.First(g => g.GameId == gameId.Value);
@@ -244,7 +244,7 @@ public static class KalshiResponseMapper
                 // Fall back to team names in the title (older markets: "Boston vs Montreal: Total Goals")
                 var expiration = bestLine.ExpectedExpirationTime;
                 if (expiration == null) continue;
-                gameId = MatchGameIdFromSingle(bestLine, games, ToCentralDate(expiration.Value.ToUniversalTime()));
+                gameId = MatchGameIdFromSingle(bestLine, games, ToCentralDate(expiration.Value.ToUniversalTime()), expiration.Value.ToUniversalTime());
             }
             if (gameId == null) continue;
 
@@ -265,6 +265,15 @@ public static class KalshiResponseMapper
             });
         }
     }
+
+    /// <summary>
+    /// Tie-breaker for the game matchers: hours between a game's start and the event's expected
+    /// expiration (Kalshi sets it to start + 3h). When the same two teams play on consecutive
+    /// days, both games fall in the ±1 day window with the same team score; without this the
+    /// earlier game won every tie and took the later game's event too.
+    /// </summary>
+    private static double HoursFromExpiration(OddsApiResponseMapper.GameInfo game, DateTime? expirationUtc) =>
+        expirationUtc is { } exp ? Math.Abs((game.GameDateUTC - exp).TotalHours) : 0;
 
     /// <summary>
     /// Score a game against a pair of Kalshi team names by trying both home/away assignments
@@ -290,7 +299,8 @@ public static class KalshiResponseMapper
     public static int? MatchGameId(
         List<KalshiMarket> marketPair,
         List<OddsApiResponseMapper.GameInfo> games,
-        DateTime centralDate)
+        DateTime centralDate,
+        DateTime? expirationUtc = null)
     {
         var teamNames = marketPair.Select(m => m.YesSubTitle).ToList();
         var prevDate = centralDate.AddDays(-1);
@@ -304,6 +314,7 @@ public static class KalshiResponseMapper
             })
             .Select(g => new { Game = g, Score = PairScore(g, teamNames) })
             .OrderByDescending(x => x.Score)
+            .ThenBy(x => HoursFromExpiration(x.Game, expirationUtc))
             .FirstOrDefault();
 
         // Combined score of two teams — require average of 70 per team (140 total)
@@ -340,7 +351,8 @@ public static class KalshiResponseMapper
     public static int? MatchGameIdFromSingle(
         KalshiMarket market,
         List<OddsApiResponseMapper.GameInfo> games,
-        DateTime centralDate)
+        DateTime centralDate,
+        DateTime? expirationUtc = null)
     {
         // Total markets have the game in the title: "Colorado vs Washington: Total Goals"
         var teamNames = ExtractTotalTeamNames(market.Title);
@@ -355,6 +367,7 @@ public static class KalshiResponseMapper
             })
             .Select(g => new { Game = g, Score = PairScore(g, teamNames) })
             .OrderByDescending(x => x.Score)
+            .ThenBy(x => HoursFromExpiration(x.Game, expirationUtc))
             .FirstOrDefault();
 
         // Totals use city names only (e.g. "Colorado" vs "Colorado Avalanche") so lower threshold
@@ -371,7 +384,8 @@ public static class KalshiResponseMapper
     public static int? MatchGameIdFromNames(
         List<string> teamNames,
         List<OddsApiResponseMapper.GameInfo> games,
-        DateTime centralDate)
+        DateTime centralDate,
+        DateTime? expirationUtc = null)
     {
         var prevDate = centralDate.AddDays(-1);
         var nextDate = centralDate.AddDays(1);
@@ -384,6 +398,7 @@ public static class KalshiResponseMapper
             })
             .Select(g => new { Game = g, Score = PairScore(g, teamNames) })
             .OrderByDescending(x => x.Score)
+            .ThenBy(x => HoursFromExpiration(x.Game, expirationUtc))
             .FirstOrDefault();
 
         return bestMatch is { Score: > 140 } ? bestMatch.Game.GameId : null;
