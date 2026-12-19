@@ -297,16 +297,16 @@ public class KalshiOddsBackfiller
             int? gameId = type switch
             {
                 MarketType.H2H when marketList.Count == 2 =>
-                    KalshiResponseMapper.MatchGameId(marketList, games, centralDate),
+                    KalshiResponseMapper.MatchGameId(marketList, games, centralDate, expiration.Value.ToUniversalTime()),
                 MarketType.Spread when marketList.Count == 2 =>
                     KalshiResponseMapper.MatchGameIdFromNames(
                         marketList.Select(m => KalshiResponseMapper.ExtractSpreadTeamName(m.YesSubTitle)).ToList(),
-                        games, centralDate),
+                        games, centralDate, expiration.Value.ToUniversalTime()),
                 MarketType.Total when gameIdByEventCode != null
                     && gameIdByEventCode.TryGetValue(KalshiResponseMapper.EventCode(group.Key), out var matchedId) =>
                     matchedId,
                 MarketType.Total =>
-                    KalshiResponseMapper.MatchGameIdFromSingle(marketList[0], games, centralDate),
+                    KalshiResponseMapper.MatchGameIdFromSingle(marketList[0], games, centralDate, expiration.Value.ToUniversalTime()),
                 _ => null
             };
 
