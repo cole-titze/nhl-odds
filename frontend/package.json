@@ -16,8 +16,8 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@fontsource/jetbrains-mono": "5.3.1",
-    "@fontsource/outfit": "5.3.1",
+    "@fontsource/jetbrains-mono": "6.0.0",
+    "@fontsource/outfit": "6.0.0",
     "@react-router/express": "8.5.5",
     "@react-router/node": "8.5.5",
     "@resvg/resvg-wasm": "2.6.2",
@@ -34,8 +34,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@fontsource-variable/outfit": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/outfit": "6.0.0",
     "@react-router/dev": "8.5.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "5.0.6",
