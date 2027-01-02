@@ -43,6 +43,10 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "@eslint/js"
         update-types: [version-update:semver-major]
+      # The static @fontsource packages dropped their .woff files in 6.0, and Satori (the /og/ link
+      # preview images, src/og/render.server.ts) can't read .woff2. CI doesn't render those images.
+      - dependency-name: "@fontsource/*"
+        update-types: [version-update:semver-major]
       # TypeScript majors wait for typescript-eslint to support them (it allows <6.1)
       - dependency-name: "typescript"
         update-types: [version-update:semver-major]

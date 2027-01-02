@@ -16,7 +16,8 @@ const require = createRequire(import.meta.url);
 
 type Font = SatoriOptions['fonts'][number];
 
-// Satori reads woff but not woff2, so these are the static @fontsource files
+// Satori reads woff but not woff2, so these are the static @fontsource files.
+// They stay on 5.x: 6.0 ships only woff2 (ignored in dependabot.yml).
 const FONT_FILES: [pkg: string, file: string, name: string, weight: Font['weight']][] = [
   ['@fontsource/outfit', 'outfit-latin-400-normal.woff', 'Outfit', 400],
   ['@fontsource/outfit', 'outfit-latin-600-normal.woff', 'Outfit', 600],
